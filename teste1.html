@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" type="image/x-icon" href="game-development.png">
+    <title>Test of a game</title>
+<style>
+    body {
+        font-family:'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        background-color: rgb(245, 245, 245);
+        color: rgb(10, 10, 10);
+        transition: 0.3s;
+    }
+    footer {
+        position: absolute;
+        bottom: 0;
+        right: 0;
+    }
+    img {
+        user-select: none;
+    }
+    #header {
+        font-size: xx-large;
+        margin-left: 5px;
+        margin-bottom: 0px;
+    }
+    #theme {
+        position: absolute;
+        right: 0;
+        top: 10px;
+        width: 60px;
+        height: 60px;
+    }
+    #theme button {
+        background: none;
+        border: none;
+        border-radius: 5px;
+        cursor: pointer;
+        margin-top: 2px;
+        margin-left: 15px;
+    }
+    .title {
+        margin-top: 0px;
+        margin-bottom: 0px;
+    }
+    #moon {
+        width: 30px;
+        height: 30px;
+    }
+    #content {
+        margin: auto;
+        margin-top: 0px;
+        margin-bottom: 0px;
+    }
+    #playButton {
+        width: 200px;
+        height: 60px;
+        text-align: center;
+        margin-top: 200px;
+        margin-left: auto;
+        margin-right: auto;
+        cursor: pointer;
+        user-select: none;
+    }
+    #playButton h1:hover {
+        transform:  rotate(5deg);
+        transition: transform 0.3s ease;
+    }
+    #playButton h1 {
+        transform: rotate(0deg) scale(1.0);
+        transition: transform 0.3s ease;
+        will-change: transform;
+        font-size: 50px;
+        border-radius: 10px;
+        background-color: #f4c45c;
+        box-shadow: 2px 2px 10px rgb(0, 0, 0);
+        border: 1px solid rgb(10, 10, 10);
+        text-shadow: 1px 1px 1px rgb(10, 10, 10);
+    }  
+    #footer {
+        text-align:end;
+    }
+    .fragment {
+        position: fixed;
+        pointer-events: none;
+        will-change: transform, opacity;
+    }
+    .playFrag {
+        position: fixed;
+        pointer-events: none;
+        will-change: transform, opacity;
+        z-index: 10000;
+        transition: transform 1.0s cubic-bezier(.22,.9,.34,1), opacity 1.0s ease;
+    }
+    @keyframes fall {
+        to {
+            transform: translateY(var(--fallY)) rotate(var(--rot)) scale(1.0);
+        }
+    }
+</style>    
+</head>
+<body>
+    <header>
+        <div id="header">
+            <h1 class="title">Welcome to my "game".</h1>
+            <h3 class="title">Simple that!</h3>
+            <h6 class="title" style="font-size: x-small;">(it's more like a test)</h6>
+        </div>
+        <div id="theme">
+            <button onclick="changeTheme()"><img id="moon" src="moon.png" alt="Change to dark theme"></button>
+        </div>
+    </header>
+    <div>
+
+    </div>
+    <div id="content">
+        <div id="playButton">
+            <h1 id="play">Play</h1>
+        </div>
+    </div>
+    <footer>
+        <pre id="footer">by Daniel Folly    git:Lacinho    instg:@daniell.folly</pre>
+    </footer>
+</body>
+<script>
+    function changeTheme(){
+        const img = document.getElementById('moon');
+        const body = document.querySelector('body');
+        const bgc = getComputedStyle(body).backgroundColor;
+        if (bgc === 'rgb(245, 245, 245)') {
+            body.style.backgroundColor = 'rgb(10, 10, 10)';
+            body.style.color = 'rgb(245, 245, 245)';
+            img.src = 'sun.png';
+            img.alt = 'Change to light theme';
+        } else {
+            body.style.backgroundColor = 'rgb(245, 245, 245)';
+            body.style.color = 'rgb(10, 10, 10)';
+            img.src = 'moon.png';
+            img.alt = 'Change to dark theme';
+        }
+    }
+    function explodeElement(el, pieces) {
+        const rect = el.getBoundingClientRect();
+        const clones = [];
+        for (let i = 0; i < pieces; i++) {
+            const frag = el.cloneNode(true);
+            frag.classList.add('fragment');
+            frag.style.left = rect.left + 'px';
+            frag.style.top = rect.top + 'px';
+            frag.style.width = rect.width + 'px';
+            frag.style.height = rect.height + 'px';
+            frag.style.margin = '0';
+            frag.style.clipPath = `polygon(${(i/pieces)*100}% 0, ${((i+1)/pieces)*100}% 0, ${((i+1)/pieces)*100}% 100%, ${(i/pieces)*100}% 100%)`;
+            document.body.appendChild(frag);
+            const fallDistance = window.innerHeight + 500;
+            const rot = (Math.random()*90 - 45) + 'deg';
+            const delay = 0.2 + Math.random()*0.2;
+            const duration = 1.0;
+            frag.style.setProperty('--fallY', fallDistance + 'px');
+            frag.style.setProperty('--rot', rot);
+            frag.style.animation = `fall ${duration}s cubic-bezier(.2,.8,.2,1) ${delay}s forwards`;
+            clones.push(frag);
+            frag.addEventListener("animationend", () => {
+                frag.remove();
+            });
+        }
+        el.style.visibility = 'hidden';
+        return clones;
+    }
+    function animatePlayFall(playEl, delay = 0, cb) {
+        if (!playEl) { if (cb) cb(); return; }
+        const rect = playEl.getBoundingClientRect();
+        const frag = playEl.cloneNode(true);
+        frag.classList.add('playFrag');
+        frag.style.left = rect.left + 'px';
+        frag.style.top = rect.top + 'px';
+        frag.style.width = rect.width + 'px';
+        frag.style.height = rect.height + 'px';
+        frag.style.margin = '0';
+        frag.style.transform = 'rotate(5deg)';
+        document.body.appendChild(frag);
+        const fallDistance = window.innerHeight + 500;
+        const rot = (Math.random() * 90 - 45) + 'deg';
+        setTimeout(() => {
+            frag.getBoundingClientRect();
+            requestAnimationFrame(() => {
+                frag.style.transform = `translateY(${fallDistance}px) translateZ(0) rotate(${rot})`;
+                frag.style.opacity = '0';
+            });
+        }, delay);
+        setTimeout(() => {
+            frag.remove();
+            if (typeof cb === 'function') cb();
+        }, delay + 50);
+        playEl.style.visibility = 'hidden';
+    }
+    function explodePageOnce() {
+        if (window.__pageExploded) return;
+        window.__pageExploded = true;
+        const playBtn = document.getElementById('playButton');
+        const playDelayMs = 100;
+        animatePlayFall(playBtn, playDelayMs, () => {
+            const toExplode = [];
+            const header = document.querySelector('header');
+            if (header) {
+                Array.from(header.children).forEach(ch => {
+                    if (ch.id !== 'theme') toExplode.push(ch);
+                });
+            }
+            const content = document.getElementById('content');
+            if (content) {
+                Array.from(content.children).forEach(ch => {
+                    if (ch.id !== 'playButton') toExplode.push(ch);
+                });
+            }
+            const allFragments = [];
+            toExplode.forEach(el => {
+                const pieces = 1;
+                allFragments.push(...explodeElement(el, pieces));
+            });
+        });
+    }
+    const playBtn = document.getElementById('playButton');
+    if (playBtn) {
+        playBtn.addEventListener('click', explodePageOnce, { once: true });
+    }
+</script>
+</html>
